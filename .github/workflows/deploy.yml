@@ -27,9 +27,12 @@ jobs:
       - name: Run unit tests (loan schedule + credit scoring logic)
         shell: bash
         run: node tests/logic.test.js
-      - name: Install Playwright browser
+      - name: Install dependencies (playwright, axe-core)
         shell: bash
-        run: npx --yes playwright@1.56.0 install --with-deps chromium
+        run: npm install
+      - name: Install Playwright's Chromium binary
+        shell: bash
+        run: npx playwright install --with-deps chromium
       - name: Serve site for E2E tests
         shell: bash
         run: nohup python3 -m http.server 8791 > server.log 2>&1 &
