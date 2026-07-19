@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Msimamo — Table Banking Ledger (Demo)</title>
+<meta name="description" content="An open-source, offline-friendly ledger for table banking / VSLA savings groups: contributions, loans, attendance and credit scoring, all in the browser.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📒</text></svg>">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+
+<div class="app-shell">
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark">Msimamo</span>
+      <span class="brand-tag">Table&nbsp;Banking</span>
+    </div>
+
+    <nav class="primary-nav" aria-label="Main sections">
+      <button class="nav-btn" data-view="dashboard" aria-current="page"><span class="nav-icon" aria-hidden="true">📊</span>Dashboard</button>
+      <button class="nav-btn" data-view="members"><span class="nav-icon" aria-hidden="true">👥</span>Members</button>
+      <button class="nav-btn" data-view="meetings"><span class="nav-icon" aria-hidden="true">🗓️</span>Meetings</button>
+      <button class="nav-btn" data-view="contributions"><span class="nav-icon" aria-hidden="true">💰</span>Contributions</button>
+      <button class="nav-btn" data-view="loans"><span class="nav-icon" aria-hidden="true">🏦</span>Loans</button>
+      <button class="nav-btn" data-view="scoring"><span class="nav-icon" aria-hidden="true">📈</span>Credit&nbsp;scores</button>
+      <button class="nav-btn" data-view="rules"><span class="nav-icon" aria-hidden="true">📜</span>Group&nbsp;setup</button>
+      <button class="nav-btn" data-view="reports"><span class="nav-icon" aria-hidden="true">🗂️</span>Reports</button>
+    </nav>
+
+    <div class="group-switcher">
+      <strong id="group-name-label">—</strong>
+      <span id="group-meta-label">—</span>
+    </div>
+  </header>
+
+  <main id="main-content" class="content" tabindex="-1">
+
+    <!-- ============ DASHBOARD ============ -->
+    <section id="view-dashboard" class="view active" aria-labelledby="h-dashboard">
+      <div class="view-header">
+        <div>
+          <h1 id="h-dashboard">Dashboard</h1>
+          <p>A snapshot of the group's fund, loans and next meeting — the numbers a chairperson would read out first.</p>
+        </div>
+        <button class="btn btn-primary" data-action="open-quick-contribution">＋ Record contribution</button>
+      </div>
+
+      <div class="stat-grid" id="dashboard-stats" aria-live="polite"></div>
+
+      <div class="two-col">
+        <div class="card chart-card">
+          <h2>Loans taken vs. repaid</h2>
+          <canvas id="chart-loans" role="img" aria-label="Bar chart comparing loans taken and loans repaid over recent months"></canvas>
+        </div>
+        <div class="card chart-card">
+          <h2>Fund balance, trend</h2>
+          <canvas id="chart-trend" role="img" aria-label="Line chart showing the group fund balance growing over recent months"></canvas>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1.2em;">
+        <h2>Loans needing attention</h2>
+        <div id="dashboard-attention" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ============ MEMBERS ============ -->
+    <section id="view-members" class="view" aria-labelledby="h-members">
+      <div class="view-header">
+        <div>
+          <h1 id="h-members">Members</h1>
+          <p>Everyone registered in the group, their shares, and their standing.</p>
+        </div>
+        <button class="btn btn-primary" data-action="open-add-member">＋ Add member</button>
+      </div>
+      <div class="table-wrap">
+        <table class="ledger" id="members-table">
+          <caption>Registered members</caption>
+          <thead><tr>
+            <th scope="col">Name</th><th scope="col">Role</th><th scope="col">Joined</th>
+            <th scope="col" class="num">Shares</th><th scope="col">Status</th><th scope="col">Actions</th>
+          </tr></thead>
+          <tbody id="members-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ MEMBER DETAIL ============ -->
+    <section id="view-member-detail" class="view" aria-labelledby="h-member-detail">
+      <div class="view-header">
+        <div>
+          <button class="btn btn-small" data-action="back-to-members">← Back to members</button>
+          <h1 id="h-member-detail" style="margin-top:0.4em;">—</h1>
+        </div>
+      </div>
+      <div class="stat-grid" id="member-detail-stats"></div>
+      <div class="two-col">
+        <div class="card">
+          <h2>Credit score</h2>
+          <div id="member-detail-score"></div>
+        </div>
+        <div class="card">
+          <h2>Loan history</h2>
+          <div id="member-detail-loans" class="table-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ MEETINGS ============ -->
+    <section id="view-meetings" class="view" aria-labelledby="h-meetings">
+      <div class="view-header">
+        <div>
+          <h1 id="h-meetings">Meetings &amp; attendance</h1>
+          <p>Attendance feeds directly into each member's credit score, per the group's own rules.</p>
+        </div>
+        <button class="btn btn-primary" data-action="open-add-meeting">＋ Record meeting</button>
+      </div>
+      <div class="table-wrap">
+        <table class="ledger" id="meetings-table">
+          <caption>Meeting record</caption>
+          <thead><tr><th scope="col">Date</th><th scope="col">Present</th><th scope="col">Apology</th><th scope="col">Absent</th><th scope="col">Late</th><th scope="col">Actions</th></tr></thead>
+          <tbody id="meetings-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ CONTRIBUTIONS ============ -->
+    <section id="view-contributions" class="view" aria-labelledby="h-contributions">
+      <div class="view-header">
+        <div>
+          <h1 id="h-contributions">Contributions ledger</h1>
+          <p>Every share contribution, in order, the same way it would sit in a paper ledger book.</p>
+        </div>
+        <button class="btn btn-primary" data-action="open-quick-contribution">＋ Record contribution</button>
+      </div>
+      <div class="table-wrap">
+        <table class="ledger" id="contributions-table">
+          <caption>Contribution history</caption>
+          <thead><tr><th scope="col">Date</th><th scope="col">Member</th><th scope="col" class="num">Amount</th></tr></thead>
+          <tbody id="contributions-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ LOANS ============ -->
+    <section id="view-loans" class="view" aria-labelledby="h-loans">
+      <div class="view-header">
+        <div>
+          <h1 id="h-loans">Loans</h1>
+          <p>Reducing-balance interest, calculated from the group's own rate policy in Group setup.</p>
+        </div>
+        <button class="btn btn-primary" data-action="open-issue-loan">＋ Issue loan</button>
+      </div>
+      <div class="table-wrap">
+        <table class="ledger" id="loans-table">
+          <caption>Loan book</caption>
+          <thead><tr>
+            <th scope="col">Member</th><th scope="col">Issued</th><th scope="col" class="num">Principal</th>
+            <th scope="col" class="num">Repaid</th><th scope="col" class="num">Outstanding</th><th scope="col">Status</th><th scope="col">Actions</th>
+          </tr></thead>
+          <tbody id="loans-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ SCORING ============ -->
+    <section id="view-scoring" class="view" aria-labelledby="h-scoring">
+      <div class="view-header">
+        <div>
+          <h1 id="h-scoring">Credit scores</h1>
+          <p>A weighted score (300–850, FICO-style) built from four categories: payment history, credit utilisation, length of membership and qualitative standing. Adjust the weights in Group setup.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="ledger" id="scoring-table">
+          <caption>Member credit scores</caption>
+          <thead><tr><th scope="col">Member</th><th scope="col" class="num">Score</th><th scope="col">Tier</th><th scope="col">Details</th></tr></thead>
+          <tbody id="scoring-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============ RULES / GROUP SETUP ============ -->
+    <section id="view-rules" class="view" aria-labelledby="h-rules">
+      <div class="view-header">
+        <div>
+          <h1 id="h-rules">Group setup &amp; rules</h1>
+          <p>These parameters drive every calculation in the app. Change them to match your own group's bylaws — this tool is not tied to any one group's rules.</p>
+        </div>
+      </div>
+      <form id="rules-form" class="card" novalidate>
+        <fieldset>
+          <legend>Group identity</legend>
+          <div class="form-grid">
+            <div class="field"><label for="f-group-name">Group name</label><input id="f-group-name" name="name" required></div>
+            <div class="field"><label for="f-currency">Currency code</label><input id="f-currency" name="currency" maxlength="3" required></div>
+            <div class="field"><label for="f-max-members">Maximum members</label><input id="f-max-members" name="maxMembers" type="number" min="1" required></div>
+            <div class="field"><label for="f-meeting-day">Meeting schedule</label><input id="f-meeting-day" name="meetingDay" required></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Contributions &amp; fines</legend>
+          <div class="form-grid">
+            <div class="field"><label for="f-share-value">Share value</label><input id="f-share-value" name="shareValue" type="number" min="0" required></div>
+            <div class="field"><label for="f-contribution">Monthly contribution per member</label><input id="f-contribution" name="contributionAmount" type="number" min="0" required></div>
+            <div class="field"><label for="f-late-fine">Late arrival fine</label><input id="f-late-fine" name="lateFine" type="number" min="0" required></div>
+            <div class="field"><label for="f-absent-fine">Absent (no apology) fine</label><input id="f-absent-fine" name="absentFine" type="number" min="0" required></div>
+            <div class="field"><label for="f-apology-fee">Apology fee</label><input id="f-apology-fee" name="apologyFee" type="number" min="0" required></div>
+            <div class="field"><label for="f-welfare">Welfare contribution</label><input id="f-welfare" name="welfareContribution" type="number" min="0" required></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Loan interest policy</legend>
+          <div class="form-grid">
+            <div class="field"><label for="f-grace-months">Grace period (months)</label><input id="f-grace-months" name="loanGraceMonths" type="number" min="1" required></div>
+            <div class="field"><label for="f-grace-rate">Monthly rate during grace (%)</label><input id="f-grace-rate" name="loanGraceMonthlyRatePct" type="number" min="0" step="0.01" required></div>
+            <div class="field"><label for="f-post-rate">Final rate after grace (%)</label><input id="f-post-rate" name="loanPostGraceRatePct" type="number" min="0" step="0.01" required></div>
+            <div class="field"><label for="f-min-repay">Minimum monthly principal due (%)</label><input id="f-min-repay" name="minMonthlyRepaymentPct" type="number" min="0" max="100" step="1" required></div>
+          </div>
+          <p class="field-hint">Default values mirror one real group's written bylaws (5% spread over a 4-month grace period, 10% final charge). Confirm against your own group's rules before relying on the numbers.</p>
+        </fieldset>
+        <fieldset>
+          <legend>Credit score weighting</legend>
+          <div class="form-grid">
+            <div class="field"><label for="f-w-payment">Payment history (%)</label><input id="f-w-payment" name="wPayment" type="number" min="0" max="100" required></div>
+            <div class="field"><label for="f-w-utilization">Credit utilisation (%)</label><input id="f-w-utilization" name="wUtilization" type="number" min="0" max="100" required></div>
+            <div class="field"><label for="f-w-length">Length of membership (%)</label><input id="f-w-length" name="wLength" type="number" min="0" max="100" required></div>
+            <div class="field"><label for="f-w-qual">Qualitative (%)</label><input id="f-w-qual" name="wQualitative" type="number" min="0" max="100" required></div>
+          </div>
+          <p class="field-hint" id="weights-sum-hint">These four must add up to 100%.</p>
+        </fieldset>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save group setup</button>
+          <button type="button" class="btn btn-danger" data-action="reset-demo-data">Reset to demo data</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ============ REPORTS ============ -->
+    <section id="view-reports" class="view" aria-labelledby="h-reports">
+      <div class="view-header">
+        <div>
+          <h1 id="h-reports">Reports &amp; backup</h1>
+          <p>Everything in this demo lives in your browser's local storage only. Export a backup before you clear your browser data or switch devices.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h2>Export</h2>
+          <p>Download a full backup, or a CSV of contributions for the treasurer's paper file.</p>
+          <div class="form-actions">
+            <button class="btn btn-primary" data-action="export-json">⬇ Download full backup (JSON)</button>
+            <button class="btn" data-action="export-csv">⬇ Download contributions (CSV)</button>
+            <button class="btn" data-action="print-statement">🖶 Print group statement</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Import</h2>
+          <p>Restore a previous backup. This replaces everything currently in the app.</p>
+          <div class="field">
+            <label for="import-file">Choose a backup file (.json)</label>
+            <input type="file" id="import-file" accept="application/json">
+          </div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:1em;">
+        <h2 id="statement-heading">Group statement</h2>
+        <div id="statement-body"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============ MODALS ============ -->
+<dialog id="modal-add-member">
+  <form method="dialog" id="form-add-member" novalidate>
+    <div class="modal-head"><h2 style="margin:0;">Add member</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label for="am-name">Full name</label><input id="am-name" name="name" required></div>
+      <div class="field"><label for="am-role">Role</label>
+        <select id="am-role" name="role"><option>Member</option><option>Chairperson</option><option>Treasurer</option><option>Secretary</option></select>
+      </div>
+      <div class="field"><label for="am-shares">Number of shares</label><input id="am-shares" name="shares" type="number" min="1" value="1" required></div>
+      <div class="field"><label for="am-joined">Joined on</label><input id="am-joined" name="joinedOn" type="date" required></div>
+      <div class="field"><label for="am-phone">Phone (optional)</label><input id="am-phone" name="phone" placeholder="+254 7XX XXX XXX"></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">Add member</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="modal-quick-contribution">
+  <form method="dialog" id="form-quick-contribution" novalidate>
+    <div class="modal-head"><h2 style="margin:0;">Record contribution</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label for="qc-member">Member</label><select id="qc-member" name="memberId" required></select></div>
+      <div class="field"><label for="qc-amount">Amount</label><input id="qc-amount" name="amount" type="number" min="1" required></div>
+      <div class="field"><label for="qc-date">Date</label><input id="qc-date" name="date" type="date" required></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">Record</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="modal-issue-loan">
+  <form method="dialog" id="form-issue-loan" novalidate>
+    <div class="modal-head"><h2 style="margin:0;">Issue loan</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label for="il-member">Member</label><select id="il-member" name="memberId" required></select></div>
+      <div class="field"><label for="il-principal">Loan amount</label><input id="il-principal" name="principal" type="number" min="1" required></div>
+      <div class="field"><label for="il-date">Date issued</label><input id="il-date" name="issuedOn" type="date" required></div>
+      <div id="il-schedule-preview" class="field-hint"></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">Issue loan</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="modal-repay-loan">
+  <form method="dialog" id="form-repay-loan" novalidate>
+    <div class="modal-head"><h2 style="margin:0;">Record repayment</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="rl-loan-id" name="loanId">
+      <div class="field"><label for="rl-amount">Amount received</label><input id="rl-amount" name="amount" type="number" min="1" required></div>
+      <div class="field"><label for="rl-date">Date</label><input id="rl-date" name="date" type="date" required></div>
+      <div class="field"><label for="rl-note">Note (optional)</label><input id="rl-note" name="note" placeholder="e.g. Month 2 instalment"></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">Record repayment</button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="modal-add-meeting">
+  <form method="dialog" id="form-add-meeting" novalidate>
+    <div class="modal-head"><h2 style="margin:0;">Record meeting</h2><button type="button" class="modal-close" data-action="close-modal" aria-label="Close">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label for="mt-date">Meeting date</label><input id="mt-date" name="date" type="date" required></div>
+      <div id="mt-attendance-list"></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">Save meeting</button></div>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast-region" role="status" aria-live="polite"></div>
+
+<script src="js/logic.js"></script>
+<script src="js/data.js"></script>
+<script src="js/storage.js"></script>
+<script src="vendor/chart.umd.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

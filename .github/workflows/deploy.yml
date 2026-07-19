@@ -1,0 +1,52 @@
+name: Test and deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run unit tests (loan schedule + credit scoring logic)
+        run: node tests/logic.test.js
+      - name: Install Playwright browser
+        run: npx --yes playwright@1.56.0 install --with-deps chromium
+      - name: Serve site for E2E tests
+        run: python3 -m http.server 8791 &
+      - name: Wait for local server
+        run: sleep 2
+      - name: Run E2E + accessibility + responsive suite
+        run: node tests/e2e.spec.js http://localhost:8791
+
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
